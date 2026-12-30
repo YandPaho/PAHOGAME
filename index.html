@@ -217,7 +217,7 @@ function start(){const bot=G.P.length<2||G.P.some(p=>p.bot),b=bot?0:G.taruh;
  wait(3500,()=>{G.phase='sort';G.note='Rapikan kartu';wait(30000,begin);send()});send()}
 const roster=()=>G.P.map(p=>p.id).sort().join();
 function begin(){
- let s=G.win&&G.roster==roster()?P(G.win):null;const juara=!!s;
+ let s=!G.adaBom&&G.win&&G.roster==roster()?P(G.win):null;const juara=!!s;G.adaBom=false;
  for(let r=0;r<13&&!s;r++)for(const u of[0,1,2,3]){s=G.P.find(p=>p.hand.some(c=>rk(c)==r&&su(c)==u));if(s)break}
  if(juara){G.phase='play';say(s.name+' juara sebelumnya, jalan duluan');turn(s.id);return send()}
  const t=G.P.map(p=>{const c=p.hand.filter(x=>rk(x)==0);p.hand=p.hand.filter(x=>rk(x)!=0);if(c.length)say(p.name+' keluarkan '+c.map(x=>'3'+S[su(x)]).join(' '));return[p.name,c]}).filter(x=>x[1].length);
@@ -233,7 +233,7 @@ function next(){let n=after(G.turn);
  turn(n)}
 function play(id,cards){if(G.phase!='play'||G.turn!=id||!Array.isArray(cards))return;const p=P(id);
  if(new Set(cards).size!=cards.length||!cards.every(c=>p.hand.includes(c)))return;const m=type(cards);if(!beats(m,G.table))return;
- const prev=G.table,pb=G.by,two=prev&&prev.t=='single'&&prev.k==12;p.hand=p.hand.filter(c=>!cards.includes(c));G.table=m;G.by=id;say(p.name+': '+cards.map(c=>R[rk(c)]+S[su(c)]).join(' '));if(m.t=='bom'||m.t=='stop')fx({ledak:{t:m.t,c:cards,n:p.name}});
+ const prev=G.table,pb=G.by,two=prev&&prev.t=='single'&&prev.k==12;p.hand=p.hand.filter(c=>!cards.includes(c));G.table=m;G.by=id;if(m.t=='bom')G.adaBom=true;say(p.name+': '+cards.map(c=>R[rk(c)]+S[su(c)]).join(' '));if(m.t=='bom'||m.t=='stop')fx({ledak:{t:m.t,c:cards,n:p.name}});
  if(two&&m.t=='bom'){say('💣 BOM! '+P(pb).name+' langsung kalah');return finish(pb)}
  if((!p.hand.length&&cards.some(c=>rk(c)==12))||(p.hand.length&&p.hand.every(c=>rk(c)==12))){say(p.name+' kalah karena 2 di akhir');return finish(id)}
  if(!p.hand.length){G.done.push(id);say('🏆 '+p.name+' keluar ke-'+G.done.length);const rest=G.P.filter(alive);if(rest.length==1)return finish(rest[0].id)}
@@ -2297,5 +2297,28 @@ m.addEventListener('pointerleave',lepas);
 const el=document.getElementById('hand'),lama=hand,pilih=()=>new Map([...el.children].map(c=>[c.dataset.c,c.classList.contains('on')]));
 hand=(...a)=>{const dulu=pilih(),r=lama(...a);if(!diam.matches)for(const c of el.children){const d=dulu.get(c.dataset.c),s=c.classList.contains('on');
  if(d!==undefined&&d!==s&&c.animate)c.animate([{transform:d?'translateY(-18px)':'translateY(0)'},{transform:s?'translateY(-18px)':'translateY(0)'}],{duration:240,easing:'cubic-bezier(.3,1.7,.5,1)'})}return r};
+})();
+</script>
+<style>#top5{grid-column:1/-1;width:100%;box-sizing:border-box;background:#06232be6;border:2px solid #ffd166;border-radius:14px;padding:10px 14px;color:#fff;font:14px system-ui;text-align:left}
+#top5 b.j{display:block;text-align:center;color:#ffd166;margin-bottom:4px}#top5 div{display:flex;gap:8px;padding:4px 0}#top5 div span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#top5 p{margin:4px 0;text-align:center}</style>
+<script>
+/* Top 5 saldo terbanyak di daftar game */
+(()=>{
+const m=document.getElementById('menu'),box=document.createElement('section');box.id='top5';
+let data=null,uid='',db=null,sibuk=false,pesan='Memuat...';
+function gambar(){box.textContent='';const el=(tag,txt,induk=box)=>{const e=document.createElement(tag);e.textContent=txt;induk.append(e);return e};
+ el('b','🏆 Top 5 uang terbanyak').className='j';
+ if(!data)return el('p',pesan);
+ const d={...data};if(uid)d[uid]={n:String(prof.n||'Tanpa nama').slice(0,30),s:Number(saldo)||0};
+ const top=Object.values(d).filter(x=>x&&Number.isFinite(+x.s)).sort((a,b)=>b.s-a.s).slice(0,5);
+ if(!top.length)return el('p','Belum ada pemain');
+ top.forEach((x,i)=>{const r=el('div','');el('b',['🥇','🥈','🥉','4.','5.'][i],r);el('span',String(x.n||'Tanpa nama'),r);el('b',rp(Number(x.s)),r)})}
+function muat(){if(!db||sibuk||document.hidden||m.classList.contains('hide'))return;sibuk=true;
+ db.ref('pemain').orderByChild('s').limitToLast(5).once('value').then(x=>{data=x.val()||{}},()=>{data=null;pesan='Top 5 belum bisa dimuat'}).then(()=>{sibuk=false;gambar()})}
+function pasang(){const s=m.querySelector('.saldo');if(!s)return;s.after(box);gambar();muat()}
+const lama=menu;menu=()=>{lama();pasang()};
+if(window.firebase&&firebase.apps.length)firebase.auth().onAuthStateChanged(u=>{if(u){uid=u.uid;db=firebase.database();muat()}});
+else pesan='Butuh internet untuk memuat Top 5';
+pasang();setInterval(muat,30000);
 })();
 </script>
