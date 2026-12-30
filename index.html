@@ -202,10 +202,10 @@ let G=null,peer,conn,me='h',V=null,sel=new Set,bySuit=0,end=0,T,BT;
 const P=id=>G.P.find(p=>p.id==id),load=()=>{try{return JSON.parse(localStorage.paho)||{st:{},hi:[]}}catch(e){return{st:{},hi:[]}}};
 function newG(packs,name,av){const d=load();let pun=PUN;try{pun=JSON.parse(localStorage.pphPun)||PUN}catch(e){}G={taruh:1000,pun,lvl:2,packs,P:[{id:'h',saldo,name,av,hand:[]}],phase:'lobby',turn:null,table:null,by:null,done:[],log:[],st:d.st,hi:d.hi,lock:false,auto:false,spin:null,note:''}}
 const say=t=>{G.log.push(t);if(G.log.length>40)G.log.shift()};
-function send(){const left=Math.max(0,end-Date.now());for(const p of G.P){if(p.bot)continue;const v={you:p.id,cepat:G.turn===p.id&&G.cepat,saldo:p.saldo,mode:G.mode,color:G.color,opt:G.opt,stack:G.stack,min:G.min,vul:G.vul,dir:G.dir,deck:G.deck?.length,sisi:G.sisi,drew:G.drew,p32:G.p32,taruh:G.taruh,sisa:G.sisa,packs:G.packs,phase:G.phase,turn:G.turn,table:G.table,by:G.by,done:G.done,log:G.log,st:G.st,hi:G.hi,lock:G.lock,auto:G.auto,spin:G.spin,note:G.note,pun:G.pun,left,hand:p.hand,P:G.P.map(q=>({av:q.av,id:q.id,name:q.name,bot:q.bot,n:q.hand.length,passed:q.passed,ready:q.ready,k:G.mode=='flip'?q.hand:undefined}))};
+function send(){const left=Math.max(0,end-Date.now());for(const p of G.P){if(p.bot)continue;const v={you:p.id,cepat:G.turn===p.id&&G.cepat,saldo:p.saldo,mode:G.mode,color:G.color,opt:G.opt,info:!!G.info,dur:G.dur||6800,stack:G.stack,min:G.min,vul:G.vul,dir:G.dir,deck:G.deck?.length,sisi:G.sisi,drew:G.drew,p32:G.p32,taruh:G.taruh,sisa:G.sisa,packs:G.packs,phase:G.phase,turn:G.turn,table:G.table,by:G.by,done:G.done,log:G.log,st:G.st,hi:G.hi,lock:G.lock,auto:G.auto,spin:G.spin,note:G.note,pun:G.pun,left,hand:p.hand,P:G.P.map(q=>({av:q.av,id:q.id,name:q.name,bot:q.bot,n:q.hand.length,passed:q.passed,ready:q.ready,k:G.mode=='flip'?q.hand:undefined}))};
  window.X32?.(v,p);if(p.id=='h')render(v);else if(p.conn&&p.conn.open)p.conn.send({v})}}
 function fx(o){for(const p of G.P){if(p.id=='h')effect(o);else if(p.conn&&p.conn.open)p.conn.send({fx:o})}}
-function lamaTampil(c,md){if(c>=2000&&c<3000)return [10000,5000,6800][G?.cpt|0];return /uno|s32/.test(md)&&c<2000&&c%108>=104?5000:3000}
+function lamaTampil(){return G?.info?G.dur||6800:2500}
 function tahan(){if(!G.table){G.kt='';return 0}const k=G.table.c.join();if(k!=G.kt){G.kt=k;G.ts=Date.now()+lamaTampil(G.table.c[0],G.s32?'s32':G.mode)}return Math.max(0,G.ts-Date.now())}
 const bonus=n=>n>=40?10500:n>=25?7000:n>=15?5000:0;
 function wait(ms,fn,tampil){if(G.phase=='play'&&window.PAHO_AFK?.(P(G.turn)?.name))ms=Math.min(ms,5000);clearTimeout(T);const h=tahan();end=Date.now()+h+(tampil||ms);ms+=h;T=setTimeout(fn,ms)}
@@ -307,9 +307,12 @@ let card=c=>`<span class="c ${su(c)%2?'r':''}" data-c="${c}"><b>${R[rk(c)]}<br>$
 let pileKey='';
 let ord=[],geser=null,baruGeser=0;
 const urut=(a,b)=>bySuit?su(a)-su(b)||rk(a)-rk(b):rk(a)-rk(b)||su(a)-su(b);
+function isiTangan(h){const box=$('hand'),ada=new Map([...box.querySelectorAll(':scope>.c')].map(e=>[+e.dataset.c,e])),t=document.createElement('template');
+ h.forEach((c,i)=>{const k=card(c);let e=ada.get(c);ada.delete(c);if(!e||e._k!==k){e?.remove();t.innerHTML=k;e=t.content.firstElementChild;e._k=k;e._cls=e.className}else{const m=e.style.marginLeft;e.removeAttribute('style');if(m){e.style.setProperty('margin-left',m,'important');e.style.setProperty('margin-right',m,'important')}e.className=e._cls;e.querySelector(':scope>u.no')?.remove()}if(box.children[i]!==e)box.insertBefore(e,box.children[i]||null)});
+ while(box.children.length>h.length)box.lastChild.remove();box.classList.toggle('banyak',h.length>18)}
 function hand(){if(geser?.jalan)return;if(!ord.length)ord=V.hand.slice().sort(urut);
  ord=ord.filter(c=>V.hand.includes(c)).concat(V.hand.filter(c=>!ord.includes(c)));const h=ord;
- $('hand').innerHTML=V.phase=='deal'?'':h.map(card).join('');$('hand').querySelectorAll('.c').forEach(e=>e.classList.toggle('on',sel.has(+e.dataset.c)));
+ isiTangan(V.phase=='deal'?[]:h);$('hand').querySelectorAll('.c').forEach(e=>e.classList.toggle('on',sel.has(+e.dataset.c)));
  $('play').disabled=!(V.phase=='play'&&V.turn==V.you&&beats(type([...sel]),V.table))}
 function render(v){if(v.phase=='play'&&v.turn==v.you&&(!V||V.turn!=v.you)){navigator.vibrate?.(150);beep(990,.15,.12)}const prev=V&&V.phase;V=v;me=v.you;
  if(v.saldo!=null){saldo=v.saldo;try{localStorage.pphSaldo=saldo}catch(e){}}
@@ -1568,7 +1571,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('.tile,#back,#qui
 const top=q('top');if(!top)return;const b=document.createElement('button');b.id='kbtn';b.type='button';b.textContent='!';b.setAttribute('aria-label','Info kartu');b.hidden=true;top.append(b);
 const jenis=()=>typeof V=='undefined'||!V?'':V.s32?'s32':V.mode=='uno'||V.mode=='flip'?V.mode:'';
 setInterval(()=>{const h=!jenis();if(b.hidden!=h)b.hidden=h;if(h)q('kpop')?.remove()},700);
-b.onclick=()=>{const d=document.createElement('div');d.id='kpop';d.innerHTML='<button type="button">✕ Tutup</button>'+isi(jenis());d.firstChild.onclick=()=>d.remove();document.body.append(d)};
+b.onclick=()=>{q('kpop')?.remove();const d=document.createElement('div');d.id='kpop';d.innerHTML='<button type="button">✕ Tutup</button>'+isi(jenis());d.firstChild.onclick=()=>d.remove();document.body.append(d)};
 })();</script>
 <style>#banner.kecil{top:8%;left:22%;right:22%;padding:6px;font-size:16px;pointer-events:none}#banner.kecil i{font-size:28px;animation:none}
 #lihat .kartu.urut{zoom:1.3;gap:6px;row-gap:16px}.kartu.urut .c{margin:0!important;animation:maju .3s backwards}.kartu.urut .c[data-no]{overflow:visible}.kartu.urut .c[data-no]::after{content:attr(data-no)!important;position:absolute;left:50%;right:auto;top:-9px;bottom:auto;width:16px;height:16px;margin-left:-8px;border-radius:8px;background:#ffd166;color:#000;font:700 11px/16px system-ui;z-index:2}
@@ -1656,6 +1659,27 @@ input,select,textarea{box-shadow:inset 0 3px 6px #0005}
 /* UNO: kursi Special & kocok ulang saat dek sisa 5 */
 function kursi(){return G.s32&&G.packs==1?6:G.packs*4}
 </script>
+<style>#tempo button{margin:3px}#lihat{overflow-y:auto}body.tahan #s32aksi,body.tahan #s32intip,body.tahan #s32tuduh,body.tahan #s32new{visibility:hidden}
+#hand .c{contain:layout style}#hand.banyak .c:not(.on){box-shadow:none!important;animation:none!important;transition:none!important}
+#panduan{margin:12px 0;text-align:left;font-size:14px;line-height:1.5}#panduan summary{font-weight:800;padding:6px 0}</style>
+<script>
+/* informasi dulu, animasi sesudahnya */
+window.ARTI=(t,m)=>/\+/.test(t)||t=='AMBIL'||t=='AMBIL WARNA'?'Kartu tambah: pemain berikutnya mengambil kartu. Bisa dibalas kartu + bila host mengizinkan tumpuk.':/LEWATI SEMUA/.test(t)?'Lewati semua: kamu jalan lagi.':/LEWATI|⊘/.test(t)?'Lewati: pemain berikutnya kehilangan giliran.':/BALIK|⇄/.test(t)?'Balik: arah giliran berputar.':/FLIP/.test(t)?'Flip: semua kartu berganti sisi.':/WARNA|◕/.test(t)?'Ganti warna: pilih warna berikutnya.':/uno|flip/.test(m)?'Balas dengan warna atau angka yang sama.':'Balas dengan kombinasi yang lebih tinggi.';
+(()=>{let sampai=0,kunci='',tm;
+const r0=render;render=v=>{const k=v.table?.c.join()||'';if(k&&k!==kunci&&v.phase!='deal'&&v.phase!='lobby'){const ms=v.info?v.dur||6800:2500;sampai=Date.now()+ms;document.body.classList.add('tahan');clearTimeout(tm);tm=setTimeout(()=>document.body.classList.remove('tahan'),ms)}kunci=k;r0(v)};
+const e0=effect;effect=x=>{const jalan=()=>{const s=sampai-Date.now();s>0?setTimeout(jalan,s):e0(x)};setTimeout(jalan,120)};
+const an=Element.prototype.animate;Element.prototype.animate=function(f,o){const s=sampai-Date.now();if(s>0&&this.closest('#game,.terbang,body>span,body>div:not(#lihat)')&&!this.closest('#lihat')){o=typeof o=='number'?{duration:o}:{...o};o.delay=(o.delay||0)+s;if(!o.fill||o.fill=='none')o.fill='backwards'}return an.call(this,f,o)};
+const a0=act;act=(id,d)=>{if(d.a=='info'){if(id=='h'){G.info=!!d.on;G.dur=[3000,5000,6800,10000].includes(d.dur)?d.dur:6800;send()}return}a0(id,d)};
+/* panduan di bawah tombol Gabung */
+const umum=['Buat room: pilih jumlah pack, tekan Buat room, lalu kirim kode room ke teman.','Gabung: ketik kode room lalu tekan Gabung. Lawan bot: latihan sendiri.','🎙️ mic untuk ngobrol, ⛶ layar penuh, ⚙️ pengaturan, 🔊 suara, ⏸ dan ⏹ musik.'];
+const lempar=['Sentuh kartu untuk memilih (kartu naik), sentuh lagi untuk batal.','Tekan BANTING!, atau geser kartu ke meja untuk membalas kartu pemain lain.','Host: tombol Nyalakan informasi menampilkan penjelasan tiap kartu (3 / 5 / 6,8 / 10 detik). Jika mati, kartu hanya diperlihatkan 2,5 detik.','Animasi ambil kartu dan efek berjalan setelah tampilan kartu selesai.'];
+const uno=['Samakan warna atau angka/simbol kartu di meja.','Tidak punya kartu? Tekan Ambil. Setelah mengambil, boleh PASS.','Tekan UNO! saat kartumu tinggal 2 atau 1. Lawan yang lupa bisa di-DOR (ambil 2).','Saat dek sisa 5, kartu buangan dikocok ulang otomatis.','Host bisa atur kartu awal, main tumpuk, tumpuk +, dan spin hukuman.'];
+const isi={capsa:['Habiskan kartumu paling dulu.','Balas dengan jumlah dan jenis kombinasi yang sama tetapi lebih tinggi, atau PASS.','Tombol Urut merapikan kartu.',...lempar],uno:[...uno,...lempar],flip:[...uno,'Kartu FLIP membalik semua kartu ke sisi lain.',...lempar],s32:[...uno,'Maksimal 6 pemain untuk 1 pack (158 kartu).','Kartu special hitam bebas warna; lihat menu Aturan untuk tiap efek.','Host wajib mengisi 3 Drawing Card sebelum mulai.',...lempar],poker:['Susun 5 kartu terbaik dari kartu tangan dan kartu meja.','Pilih ikut, naikkan, atau lipat sesuai giliran.'],bj:['Dekati 21 tanpa lewat; kalahkan bandar.','Pasang taruhan dulu, lalu tambah kartu atau berhenti.'],maling:['Minta angka kartu ke pemain lain pada giliranmu.','Kumpulkan set; perhatikan waktu giliran.']};
+const d=document.createElement('details');d.id='panduan';const h=document.getElementById('home');h.append(d);
+const tulis=g=>{d.innerHTML='<summary>📖 Cara main & fitur</summary><ul>'+[...(isi[g]||[]),...umum].map(x=>'<li>'+x+'</li>').join('')+'</ul>'};tulis('capsa');
+const o0=open_;open_=g=>{o0(g);tulis(g);if(!h.contains(d))h.append(d)}})();
+</script>
+<script>addEventListener('unhandledrejection',e=>{if(/clipboard/i.test(e.reason?.message))e.preventDefault()});</script>
 </body></html>
 
 <style>
@@ -2204,15 +2228,17 @@ const ob=new MutationObserver(()=>{ob.disconnect();pile.querySelectorAll('.lama'
  pasang()});
 const pasang=()=>ob.observe(pile,{childList:true});pasang();
 function tampil(els){q('lihat')?.remove();clearTimeout(T);const c=+els[els.length-1].dataset.c,sp=c>=2000&&c<3000&&window.S32?S32.SP[c-2000]:null;
- const lama=sp?[10000,5000,6800][V.cpt|0]:/uno|s32/.test(V.s32?'s32':V.mode)&&c<2000&&c%108>=104?5000:3000;
+ const lama=V.info?V.dur||6800:2500;
  const d=document.createElement('div');d.id='lihat';const w=document.createElement('div');w.className='kartu';els.forEach((e,i)=>{const x=e.cloneNode(true);if(els.length>1){x.style.animationDelay=i*.15+'s';x.dataset.no=i+1}w.append(x)});if(els.length>1)w.classList.add('urut');d.append(w);
- const n=V.P?.find(p=>p.id==V.by)?.name,t=document.createElement('div');t.style.marginTop='20px';t.textContent=(n?n+' mengeluarkan ':'')+(els.length>1?els.length+' kartu (urutan 1 sampai '+els.length+'). ':'')+(sp?sp.nm+': '+sp.info:els.length>1?'':'kartu ini');d.append(t);
+ if(V.info){const n=V.P?.find(p=>p.id==V.by)?.name,t=document.createElement('div');t.style.marginTop='20px';t.style.whiteSpace='pre-line';const e=els[els.length-1];
+ t.textContent=(n?n+' mengeluarkan ':'')+(els.length>1?els.length+' kartu. ':'')+(sp?sp.nm+': '+sp.info+(sp.cara?'\nCara pakai: '+sp.cara:''):window.ARTI(e.querySelector('i')?.textContent||e.querySelector('svg')?.getAttribute('aria-label')||'',V.mode));d.append(t)}
  q('game').append(d);T=setTimeout(()=>d.remove(),lama)}
 const rapi=()=>{const c=[...hand.querySelectorAll(':scope>.c')];if(!c.length||!hand.clientWidth)return;const w=c[0].offsetWidth,W=hand.clientWidth-20,muat=Math.max(1,Math.floor((W-w)/17)+1),baris=Math.ceil(c.length/muat),per=Math.ceil(c.length/baris),langkah=Math.min(w-4,per>1?(W-w)/(per-1):w),m=(langkah-w)/2;
  c.forEach(e=>{e.style.setProperty('margin-left',m+'px','important');e.style.setProperty('margin-right',m+'px','important')})};
 new MutationObserver(rapi).observe(hand,{childList:true});addEventListener('resize',rapi);
 setInterval(()=>{const v=typeof V=='undefined'?null:V;hand.classList.toggle('giliran',!!v&&v.phase=='play'&&v.turn==v.you);
- let s=q('tempo');if(!s){const h=q('host');if(!h)return;s=document.createElement('select');s.id='tempo';s.setAttribute('aria-label','Kecepatan main');s.innerHTML='<option value="0">🐢 Santai (10 dtk)</option><option value="2">🙂 Main biasa (6,8 dtk)</option><option value="1">⚡ Cepat (5 dtk)</option>';s.onchange=()=>cmd({a:'tempo',v:+s.value});h.append(s)}s.style.display=v&&v.s32&&v.you=='h'?'':'none';if(v)s.value=String(v.cpt|0)},300)})();</script>
+ let s=q('tempo');if(!s){const h=q('host');if(!h)return;s=document.createElement('div');s.id='tempo';s.innerHTML='<button type="button" data-t="on"></button><div>'+[[3000,'⚡ Flash 3 dtk'],[5000,'🏃 Cepat 5 dtk'],[6800,'🙂 Biasa 6,8 dtk'],[10000,'🐢 Slow 10 dtk']].map(x=>`<button type="button" data-t="${x[0]}">${x[1]}</button>`).join('')+'</div>';s.onclick=e=>{const t=e.target.dataset.t;if(t)cmd({a:'info',on:t=='on'?!V.info:true,dur:t=='on'?V.dur:+t})};h.append(s)}
+ s.style.display=v&&v.you=='h'?'':'none';if(v){const o=s.firstChild,t=v.info?'🔔 Informasi kartu: NYALA':'🔕 Nyalakan informasi';if(o.textContent!=t)o.textContent=t;s.lastChild.style.display=v.info?'':'none';s.lastChild.childNodes.forEach(x=>x.style.outline=+x.dataset.t==v.dur?'3px solid #fff':'')}},300)})();</script>
 <style>.hujan em:nth-child(n+6){display:none}</style>
 <style id="halus-3d">
 /* 3D luwes: hanya transform/opacity, animasi sekali jalan, tidak ada yang berulang */
