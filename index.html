@@ -1515,6 +1515,7 @@ gir.onclick=()=>{
   tombol('Muat ulang web pemain (keluar room)',()=>kirim(perintah({a:'reload'}),true));
   tombol('Blokir pemain',()=>kirim(i=>adb.ref('blokir/'+i).set(true),true));
   tombol('Buka blokir',()=>kirim(i=>adb.ref('blokir/'+i).remove(),true));
+  tombol('Hapus akun dari daftar (isi nickname)',()=>kirim(i=>Promise.all(['pemain','online','atur'].map(k=>adb.ref(k+'/'+i).remove())),true));
   judul('Pengumuman');const pesan=input('Isi pesan');
   tombol('Kirim popup (yang online)',()=>{const t=pesan.value.trim();if(t)adb.ref('siaran').set({p:t,w:Date.now()}).then(ok,gagal)});
   tombol('Pasang teks di atas layar',()=>{const t=pesan.value.trim();if(t)adb.ref('kontrol/info').set(t).then(ok,gagal)});
@@ -2310,11 +2311,11 @@ function gambar(){box.textContent='';const el=(tag,txt,induk=box)=>{const e=docu
  el('b','🏆 Top 5 uang terbanyak').className='j';
  if(!data)return el('p',pesan);
  const d={...data};if(uid)d[uid]={n:String(prof.n||'Tanpa nama').slice(0,30),s:Number(saldo)||0};
- const top=Object.values(d).filter(x=>x&&Number.isFinite(+x.s)).sort((a,b)=>b.s-a.s).slice(0,5);
+ const top=Object.values(d).filter(x=>x&&Number.isFinite(+x.s)&&x.n&&x.n!='Tanpa nama').sort((a,b)=>b.s-a.s).slice(0,5);
  if(!top.length)return el('p','Belum ada pemain');
  top.forEach((x,i)=>{const r=el('div','');el('b',['🥇','🥈','🥉','4.','5.'][i],r);el('span',String(x.n||'Tanpa nama'),r);el('b',rp(Number(x.s)),r)})}
 function muat(){if(!db||sibuk||document.hidden||m.classList.contains('hide'))return;sibuk=true;
- db.ref('pemain').orderByChild('s').limitToLast(5).once('value').then(x=>{data=x.val()||{}},()=>{data=null;pesan='Top 5 belum bisa dimuat'}).then(()=>{sibuk=false;gambar()})}
+ db.ref('pemain').orderByChild('s').limitToLast(200).once('value').then(x=>{data=x.val()||{}},()=>{data=null;pesan='Top 5 belum bisa dimuat'}).then(()=>{sibuk=false;gambar()})}
 function pasang(){const s=m.querySelector('.saldo');if(!s)return;s.after(box);gambar();muat()}
 const lama=menu;menu=()=>{lama();pasang()};
 if(window.firebase&&firebase.apps.length)firebase.auth().onAuthStateChanged(u=>{if(u){uid=u.uid;db=firebase.database();muat()}});
