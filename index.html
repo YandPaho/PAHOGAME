@@ -431,6 +431,13 @@ $('solo').onclick=()=>{host();cmd({a:'bot'});cmd({a:'bot'});cmd({a:'bot'})};
 const rp=n=>'Rp'+n.toLocaleString('id-ID'),L=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 let saldo=50000,deck=[],H=null,game='';try{const v=localStorage.pphSaldo;if(v!=null)saldo=+v||0}catch(e){}
 const keep=()=>{try{localStorage.pphSaldo=saldo}catch(e){}},pay=n=>{n=Math.min(n,saldo);saldo-=n;keep();return n},win=n=>{saldo+=n;keep()};
+/* isi ulang: saldo <= 1.000 diisi 10.000 setelah menunggu 15 jam */
+const jamIsi=()=>{const m=+localStorage.getItem('pphIsi')||Date.now(),d=Math.ceil(Math.max(0,m+54e6-Date.now())/1000);return[d/3600|0,d/60%60|0,d%60].map(x=>String(x).padStart(2,'0')).join(':')};
+function cekIsi(){try{let tunggu='';if(saldo>1000)localStorage.removeItem('pphIsi');else{const t=Date.now();let m=+localStorage.getItem('pphIsi');if(!m||m>t){m=t;localStorage.setItem('pphIsi',m)}
+  const menuAktif=document.getElementById('menu')&&!document.getElementById('menu').classList.contains('hide')&&!document.body.classList.contains('krm-on')&&!document.getElementById('ld');
+  if(t-m>=54e6&&menuAktif){saldo=10000;keep();localStorage.removeItem('pphIsi')}else tunggu=' · isi Rp10.000 dalam '+jamIsi()}
+ const el=document.querySelector('#menu p.saldo'),teks='Saldo '+rp(saldo)+tunggu;if(el&&el.textContent!=teks)el.textContent=teks}catch(e){}}
+setInterval(cekIsi,1000);
 const cd=(c,d=0)=>{if(c<0)return'<span class="c back"></span>';const n=L[c%13],t=S[c/13|0];return`<span class="c ${c/13&1?'r':''}" style="animation-delay:${d*.12}s"><b>${n}<br>${t}</b><i class="gbr">${gbr(n,t)}</i></span>`};
 const shuffle=()=>{deck=[...Array(52).keys()];for(let i=51;i;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}};
 const art=(a,b,t,sub,cards)=>`<svg viewBox="0 0 320 130"><defs><linearGradient id="g${a.slice(1)}" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="320" height="130" fill="url(#g${a.slice(1)})"/><circle cx="265" cy="65" r="74" fill="#fff" opacity=".1"/>${cards.map((c,i)=>`<g transform="rotate(${(i-1)*22} 250 150)"><rect x="226" y="30" width="48" height="70" rx="6" fill="#fff8e7" stroke="#0005"/><text x="233" y="54" font-size="20" font-weight="800" fill="${/[♥♦]/.test(c)?'#d11f37':'#111'}">${c}</text></g>`).join('')}<g fill="#ffd166" stroke="#8a5a00" stroke-width="3"><ellipse cx="190" cy="112" rx="18" ry="7"/><ellipse cx="190" cy="104" rx="18" ry="7"/></g><text x="16" y="62" font-size="22" font-weight="800" fill="#fff">${t}</text><text x="16" y="88" font-size="13" fill="#fff">${sub}</text></svg>`;
@@ -438,9 +445,9 @@ document.querySelector('main').insertAdjacentHTML('beforeend','<section id="menu
 function menu(){game='';H=null;['home','casino'].forEach(i=>$(i).classList.add('hide'));$('menu').classList.remove('hide');
  $('menu').innerHTML=`<p class="saldo" style="text-align:center">Saldo ${rp(saldo)}</p>`+[['capsa','#0f8a5f','#063b4a','Poker','Mabar pakai kode room',['3♠','2♥','A♣']],['poker','#8e2de2','#3a0a5e','Texas Poker','Mabar online atau Main Classic',['K♥','A♠','Q♦']],['bj','#e0393e','#5a0815','Black Jack','Main Classic atau mabar online',['A♦','J♠','K♣']]].map(x=>`<button class="tile" data-g="${x[0]}">${art(x[1],x[2],x[3],x[4],x[5])}</button>`).join('')}
 function open_(g){$('menu').classList.add('hide');if(g=='capsa'){$('home').classList.remove('hide');if(!$('back'))$('home').insertAdjacentHTML('beforebegin','<button id="back">← Pilih game</button>');$('back').classList.remove('hide');return}
- game=g;if(saldo<=1000){saldo=5000;keep()}H=null;$('casino').classList.remove('hide');draw()}
+ game=g;H=null;$('casino').classList.remove('hide');draw()}
 function draw(msg=''){const bj=game=='bj',h=H,btn=(a,t)=>`<button data-x="${a}">${t}</button>`;let t='',act='';
- if(!h){t='<h3>'+(bj?'Pasang taruhan':'Texas Hold’em, blind Rp1.000')+'</h3>';act=saldo<1000?'<p>Saldo habis. Keluar dulu lalu masuk lagi untuk dapat Rp15.000.</p>':bj?[1000,2000,5000,10000].filter(n=>n<=saldo).map(n=>btn('b'+n,rp(n))).join(''):btn('deal','Bagikan kartu')}
+ if(!h){t='<h3>'+(bj?'Pasang taruhan':'Texas Hold’em, blind Rp1.000')+'</h3>';act=saldo<1000?'<p>Saldo habis. Diisi Rp10.000 otomatis setelah menunggu 15 jam.</p>':bj?[1000,2000,5000,10000].filter(n=>n<=saldo).map(n=>btn('b'+n,rp(n))).join(''):btn('deal','Bagikan kartu')}
  else if(bj){t=`<p>Bandar ${h.end?total(h.d):''}</p>${h.end?cds(h.d):cd(h.d[0])+cd(-1)}<p>${h.msg||''}</p>${cds(h.p)}<p>Kamu ${total(h.p)}, taruhan ${rp(h.bet)}</p>`;
   act=h.end?btn('new','Main lagi'):btn('hit','Ambil')+btn('stand','Tahan')+(h.p.length==2&&saldo>=h.bet?btn('dbl','Double'):'')}
  else{t=h.bots.map((b,i)=>`<span style="display:inline-block;opacity:${b.out?.4:1}">🤖 Bot ${i+1}<br>${h.end&&!b.out?cds(b.c):cd(-1)+cd(-1)}</span> `).join('')+`<p class="saldo">Pot ${rp(h.pot)}</p>${cds(h.board)}<p>${h.msg}</p>${cds(h.me)}<p>${name5(best(h.me.concat(h.board)))}</p>`;
@@ -1468,11 +1475,6 @@ new MutationObserver(ular).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 <script>
-/* isi ulang saldo */
-const cukup=p=>!p.bot&&p.saldo!=null&&p.saldo<=1000&&(p.saldo=5000,true);
-setInterval(()=>{const diam=f=>f=='lobby'||f=='end';
- if(saldo<=1000){saldo=5000;keep()}
- for(const[S,ok,kirim]of[[G,p=>diam(G.phase),()=>send()],[B,p=>B.phase=='end'||B.phase=='bet'&&!p.bet,()=>bsend()],[X,p=>diam(X.phase),()=>xsend()],[M,p=>diam(M.phase),()=>mSend()]]){if(!S?.P)continue;let ubah=false;for(const p of S.P)if(ok(p)&&cukup(p))ubah=true;if(ubah)kirim()}},1000);
 </script>
 <style>
 #hit{position:fixed;inset:0;z-index:999;display:grid;place-content:center;text-align:center;background:#000b;color:#ffd166;font:900 22px system-ui}
@@ -1502,7 +1504,7 @@ const b=document.getElementById('sfx'),ikon=()=>b.textContent=mati?'🔇':'🔊'
 document.addEventListener('pointerdown',e=>{if(e.target.closest('button,.c,.tile'))bunyi(660,.04,.07)},true);
 let lama='',n0=0,antre;const cek=()=>{antre=0;const k=[...document.querySelectorAll('#pile [data-c]')].map(e=>e.dataset.c).join(),n=document.querySelectorAll('.gp-chain .gp-t').length;if(k&&k!=lama||n>n0)banting();lama=k;n0=n;
  const m=document.getElementById('menu');if(m.querySelector('.tile')&&!document.getElementById('baru'))0};
-const BERITA=["🏆 Main Classic: pajak jadi 9%, juara 2 ikut untung", "🎯 Karambol 2-4 pemain: Main Classic atau mabar pakai kode room", "⚡ UNO: kartu classic yang dibanting tampil 2 detik saja", "🔁 UNO +32: Trade Hands, Reverse Spin & Discard All bisa ditumpuk walau beda warna", "🕳️ Karambol: biji masuk lubang dulu, baru tampil di layar", "⏱️ Hitung mundur 3 detik sebelum game mulai", "✅ Capsa Banting: kelihatan siapa yang sudah siap", "🔊 Efek suara bisa dinyalakan dan dimatikan", "🌈 UNO: tombol UNO dan DOR, main tumpuk, pilih 7/10/12/15 kartu", "👆 Geser kartu ke meja untuk membanting", "🁫 Gaple tersusun rapi seperti ular", "💰 Saldo awal Rp50.000, isi ulang otomatis Rp5.000", "🎙️ Ngobrol pakai mic di semua game", "🔥 ALL UNO SPECIAL CARD +32 sudah bisa dimainkan", "🛡️ DEFLECT dan STAR adalah kartu COUNTER", "📖 Info kartu kini lengkap dengan cara pakainya", "⭐ Baru: beri rating 1 sampai 5 dan ulasan untuk web ini", "✏️ Ganti nama bisa 24 jam sekali"];
+const BERITA=["🏆 Main Classic: pajak jadi 9%, juara 2 ikut untung", "🎯 Karambol 2-4 pemain: Main Classic atau mabar pakai kode room", "⚡ UNO: kartu classic yang dibanting tampil 2 detik saja", "🔁 UNO +32: Trade Hands, Reverse Spin & Discard All bisa ditumpuk walau beda warna", "🕳️ Karambol: biji masuk lubang dulu, baru tampil di layar", "⏱️ Hitung mundur 3 detik sebelum game mulai", "✅ Capsa Banting: kelihatan siapa yang sudah siap", "🔊 Efek suara bisa dinyalakan dan dimatikan", "🌈 UNO: tombol UNO dan DOR, main tumpuk, pilih 7/10/12/15 kartu", "👆 Geser kartu ke meja untuk membanting", "🁫 Gaple tersusun rapi seperti ular", "💰 Saldo awal Rp50.000, isi ulang Rp10.000 setelah 15 jam", "🎙️ Ngobrol pakai mic di semua game", "🔥 ALL UNO SPECIAL CARD +32 sudah bisa dimainkan", "🛡️ DEFLECT dan STAR adalah kartu COUNTER", "📖 Info kartu kini lengkap dengan cara pakainya", "⭐ Baru: beri rating 1 sampai 5 dan ulasan untuk web ini", "✏️ Ganti nama bisa 24 jam sekali"];
 new MutationObserver(()=>{antre||=requestAnimationFrame(cek)}).observe(document.body,{childList:true,subtree:true});cek();
 })();
 </script>
@@ -1862,7 +1864,7 @@ const tutup=()=>{jalan.forEach(clearTimeout);jalan=[];$('pk')?.remove()};
 const layar=h=>{let d=$('pk');if(!d){d=document.createElement('div');d.id='pk';document.body.append(d)}d.innerHTML='<div class="kt">'+h+'</div>';return d};
 const selesaiSesi=()=>{S=null;window.PKT='';window.PK_ON=false;document.body.classList.remove('pk-on','pk-uang');document.querySelectorAll('.pk-say').forEach(e=>e.remove())};
 window.PKOPEN=g=>{if(!$('name').value.trim()&&!prof.n){alert('Isi nama dulu ya');return}
- tutup();if(saldo<=1000){saldo=5000;keep()}
+ tutup();
  const T=g=='texas'||g=='bj';
   if(pil.tiket!=20000)pil.tiket=5000;
   const rinci=f=>{const h=hadiah(Array.from({length:T?4:pil.n},()=>({})),f);return h.u.map((u,i)=>u?`<div class="br"><span>Juara ${i+1} <small>(${selisih(u,f)})</small></span><b>${rp(u)}</b></div>`:'').join('')+`<div class="br"><span>Pajak 9% dari total ${rp(h.pot)}</span><span>${rp(h.pajak)}</span></div>`};
@@ -1887,7 +1889,7 @@ window.pphMulaiRank=g=>{window.pphRank=true;cari(g,4,0)};function cari(g,n,fee){
  bots.forEach((b,i)=>jalan.push(setTimeout(()=>{ada++;const s=$('pko')?.children[i+1];if(!s)return;s.outerHTML=org(b);$('pkn').textContent=`Menemukan player ${ada}/${n}`;beep(520+ada*90,.12,.2)},saat[i])));
  jalan.push(setTimeout(()=>mulai(g,n,fee,bots),lama))}
 function mulai(g,n,fee,bots){tutup();if(saldo<fee+(g=='texas'||g=='bj'?4000:0))return window.PKOPEN(g);
- selesaiSesi();saldo-=fee;if(saldo<=1000)saldo=5000;keep();window.PKT=(g=='texas'||g=='bj')&&fee==5000?' (tiket Rp5.000)':'';
+ selesaiSesi();saldo-=fee;keep();window.PKT=(g=='texas'||g=='bj')&&fee==5000?' (tiket Rp5.000)':'';
  S={g,n,fee,a:AD[g],siap:false,done:false,emo:0};window.PK_ON=true;document.body.classList.add('pk-on');
  try{S.a.start(bots);S.siap=true}catch(e){console.error(e);saldo+=fee;keep();selesaiSesi();alert('Game gagal dimulai, biaya masuk dikembalikan.')}}
 window.PKEND=(order)=>{const s=S;if(!s||s.done)return;s.done=true;const h=hadiah(order,s.fee),i=order.findIndex(p=>p.me),dapat=h.u[i]||0;saldo+=dapat;keep();const st=catatPk(s.g,i,dapat,s.fee);try{window.pphHasil?.(order,i,s.g,s.fee,dapat)}catch(e){console.error(e)}try{s.a.sync()}catch(e){}
@@ -1901,7 +1903,7 @@ window.PKEND=(order)=>{const s=S;if(!s||s.done)return;s.done=true;const h=hadiah
 document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||b.disabled||!S||!S.siap||S.fee!=5000)return;
  const t=S.g=='texas'&&b.dataset.t=='start'&&X===S.a.r&&X.phase=='end'?X:S.g=='bj'&&b.dataset.j=='next'&&B===S.a.r&&B.phase=='end'?B:null;if(!t)return;
  if(saldo<9000){e.stopImmediatePropagation();alert('Saldo minimal Rp9.000 untuk tiket Rp5.000 (harus tersisa Rp4.000). Tekan Keluar.');return}
- saldo-=5000;if(saldo<=1000)saldo=5000;keep();t.P[0].saldo=saldo},true);
+ saldo-=5000;keep();t.P[0].saldo=saldo},true);
 
 /* lawan sesekali kirim emot / celetukan */
 const EMO=['😂','😎','😭','🔥','👏','😡','🤣','😅','👍','🤔','GG','wkwk','buruan dong','mantap','aduh','santuy'];
@@ -1959,7 +1961,7 @@ $('solo').textContent='🏆 Main Classic';$('solo').classList.add('pk-btn');$('s
 @keyframes jalan{to{transform:translateX(-50%)}}
 </style>
 <script>
-document.getElementById('menu').insertAdjacentHTML('beforebegin',`<div id="paho"><svg viewBox="0 0 300 100" role="img" aria-label="Logo Paho Game"><defs><linearGradient id="emas" x2="0" y2="1"><stop stop-color="#fff3bd"/><stop offset=".55" stop-color="#ffd166"/><stop offset="1" stop-color="#d18a12"/></linearGradient></defs><g stroke="#8a5a00" stroke-width="2"><rect x="14" y="22" width="40" height="58" rx="6" fill="#fff8e7" transform="rotate(-16 34 80)"/><rect x="28" y="18" width="40" height="58" rx="6" fill="#fff8e7" transform="rotate(8 48 76)"/></g><text x="49" y="59" font-size="32" text-anchor="middle" fill="#d11f37" transform="rotate(8 48 76)">♥</text><g font-family="'Baloo 2',sans-serif" font-weight="800" fill="url(#emas)" stroke="#3a1b08" stroke-width="4" paint-order="stroke"><text x="86" y="55" font-size="48" textLength="190" lengthAdjust="spacingAndGlyphs">PAHO</text><text x="88" y="88" font-size="28" textLength="186">GAME</text></g></svg><div class="jalan"><div><span>🎯 Karambol 2-4 pemain: Main Classic atau mabar pakai kode room</span><span>⚡ UNO: kartu classic yang dibanting tampil 2 detik saja</span><span>🔁 UNO +32: Trade Hands, Reverse Spin & Discard All bisa ditumpuk walau beda warna</span><span>🕳️ Karambol: biji masuk lubang dulu, baru tampil di layar</span><span>⏱️ Hitung mundur 3 detik sebelum game mulai</span><span>✅ Capsa Banting: kelihatan siapa yang sudah siap</span><span>🔊 Efek suara bisa dinyalakan dan dimatikan</span><span>🌈 UNO: tombol UNO dan DOR, main tumpuk, pilih 7/10/12/15 kartu</span><span>👆 Geser kartu ke meja untuk membanting</span><span>🁫 Gaple tersusun rapi seperti ular</span><span>💰 Saldo awal Rp50.000, isi ulang otomatis Rp5.000</span><span>🎙️ Ngobrol pakai mic di semua game</span><span>🔥 ALL UNO SPECIAL CARD +32 sudah bisa dimainkan</span><span>⏱️ Hitung mundur 3 detik sebelum game mulai</span><span>✅ Capsa Banting: kelihatan siapa yang sudah siap</span><span>🔊 Efek suara bisa dinyalakan dan dimatikan</span><span>🌈 UNO: tombol UNO dan DOR, main tumpuk, pilih 7/10/12/15 kartu</span><span>👆 Geser kartu ke meja untuk membanting</span><span>🁫 Gaple tersusun rapi seperti ular</span><span>💰 Saldo awal Rp50.000, isi ulang otomatis Rp5.000</span><span>🎙️ Ngobrol pakai mic di semua game</span><span>🔥 ALL UNO SPECIAL CARD +32 sudah bisa dimainkan</span></div></div></div>`);
+document.getElementById('menu').insertAdjacentHTML('beforebegin',`<div id="paho"><svg viewBox="0 0 300 100" role="img" aria-label="Logo Paho Game"><defs><linearGradient id="emas" x2="0" y2="1"><stop stop-color="#fff3bd"/><stop offset=".55" stop-color="#ffd166"/><stop offset="1" stop-color="#d18a12"/></linearGradient></defs><g stroke="#8a5a00" stroke-width="2"><rect x="14" y="22" width="40" height="58" rx="6" fill="#fff8e7" transform="rotate(-16 34 80)"/><rect x="28" y="18" width="40" height="58" rx="6" fill="#fff8e7" transform="rotate(8 48 76)"/></g><text x="49" y="59" font-size="32" text-anchor="middle" fill="#d11f37" transform="rotate(8 48 76)">♥</text><g font-family="'Baloo 2',sans-serif" font-weight="800" fill="url(#emas)" stroke="#3a1b08" stroke-width="4" paint-order="stroke"><text x="86" y="55" font-size="48" textLength="190" lengthAdjust="spacingAndGlyphs">PAHO</text><text x="88" y="88" font-size="28" textLength="186">GAME</text></g></svg><div class="jalan"><div><span>🎯 Karambol 2-4 pemain: Main Classic atau mabar pakai kode room</span><span>⚡ UNO: kartu classic yang dibanting tampil 2 detik saja</span><span>🔁 UNO +32: Trade Hands, Reverse Spin & Discard All bisa ditumpuk walau beda warna</span><span>🕳️ Karambol: biji masuk lubang dulu, baru tampil di layar</span><span>⏱️ Hitung mundur 3 detik sebelum game mulai</span><span>✅ Capsa Banting: kelihatan siapa yang sudah siap</span><span>🔊 Efek suara bisa dinyalakan dan dimatikan</span><span>🌈 UNO: tombol UNO dan DOR, main tumpuk, pilih 7/10/12/15 kartu</span><span>👆 Geser kartu ke meja untuk membanting</span><span>🁫 Gaple tersusun rapi seperti ular</span><span>💰 Saldo awal Rp50.000, isi ulang Rp10.000 setelah 15 jam</span><span>🎙️ Ngobrol pakai mic di semua game</span><span>🔥 ALL UNO SPECIAL CARD +32 sudah bisa dimainkan</span><span>⏱️ Hitung mundur 3 detik sebelum game mulai</span><span>✅ Capsa Banting: kelihatan siapa yang sudah siap</span><span>🔊 Efek suara bisa dinyalakan dan dimatikan</span><span>🌈 UNO: tombol UNO dan DOR, main tumpuk, pilih 7/10/12/15 kartu</span><span>👆 Geser kartu ke meja untuk membanting</span><span>🁫 Gaple tersusun rapi seperti ular</span><span>💰 Saldo awal Rp50.000, isi ulang Rp10.000 setelah 15 jam</span><span>🎙️ Ngobrol pakai mic di semua game</span><span>🔥 ALL UNO SPECIAL CARD +32 sudah bisa dimainkan</span></div></div></div>`);
 document.getElementById('paho').after(document.getElementById('prof'));
 </script>
 
@@ -2066,7 +2068,6 @@ button.gp-t{--s:28px;cursor:pointer;animation:gpdeal .4s backwards;transition:tr
 </style>
 <script>
 (()=>{
-setInterval(()=>{if(!G?.P||!['lobby','end'].includes(G.phase))return;let u=false;for(const p of G.P)if(!p.bot&&p.saldo<=1000){p.saldo=5000;u=true}if(u)send()},1000);
 AV.push('🐶','🐱','🐮','🐷','🐨','🦄','🐲','🤖','🥷','🧙','👑','💀');drawProf();
 const LV=['','Pemula','Biasa','Jago','Suhu'],EM=['😂','😎','😭','😡','🔥','👏','🤯','🙏'];
 const DOT=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
@@ -2326,7 +2327,7 @@ let antre=0;new MutationObserver(()=>{antre||=requestAnimationFrame(()=>{antre=0
 <script>
 (()=>{
 const pl=document.getElementById('player'),ob=document.getElementById('obtbl');if(pl&&ob)pl.append(ob);
-const teks=["🏆 Main Classic: pajak jadi 9%, juara 2 ikut untung", "🎯 Karambol 2-4 pemain: Main Classic atau mabar pakai kode room", "⚡ UNO: kartu classic yang dibanting tampil 2 detik saja", "🔁 UNO +32: Trade Hands, Reverse Spin & Discard All bisa ditumpuk walau beda warna", "🕳️ Karambol: biji masuk lubang dulu, baru tampil di layar", "⏱️ Hitung mundur 3 detik sebelum game mulai", "✅ Capsa Banting: kelihatan siapa yang sudah siap", "🔊 Efek suara bisa dinyalakan dan dimatikan", "🌈 UNO: tombol UNO dan DOR, main tumpuk, pilih 7/10/12/15 kartu", "👆 Geser kartu ke meja untuk membanting", "🁫 Gaple tersusun rapi seperti ular", "💰 Saldo awal Rp50.000, isi ulang otomatis Rp5.000", "🎙️ Ngobrol pakai mic di semua game", "🔥 ALL UNO SPECIAL CARD +32 sudah bisa dimainkan", "🛡️ DEFLECT dan STAR adalah kartu COUNTER", "📖 Info kartu kini lengkap dengan cara pakainya", "⭐ Baru: beri rating 1 sampai 5 dan ulasan untuk web ini", "✏️ Ganti nama bisa 24 jam sekali"].map(t=>'<span>'+t+'</span>').join('');
+const teks=["🏆 Main Classic: pajak jadi 9%, juara 2 ikut untung", "🎯 Karambol 2-4 pemain: Main Classic atau mabar pakai kode room", "⚡ UNO: kartu classic yang dibanting tampil 2 detik saja", "🔁 UNO +32: Trade Hands, Reverse Spin & Discard All bisa ditumpuk walau beda warna", "🕳️ Karambol: biji masuk lubang dulu, baru tampil di layar", "⏱️ Hitung mundur 3 detik sebelum game mulai", "✅ Capsa Banting: kelihatan siapa yang sudah siap", "🔊 Efek suara bisa dinyalakan dan dimatikan", "🌈 UNO: tombol UNO dan DOR, main tumpuk, pilih 7/10/12/15 kartu", "👆 Geser kartu ke meja untuk membanting", "🁫 Gaple tersusun rapi seperti ular", "💰 Saldo awal Rp50.000, isi ulang Rp10.000 setelah 15 jam", "🎙️ Ngobrol pakai mic di semua game", "🔥 ALL UNO SPECIAL CARD +32 sudah bisa dimainkan", "🛡️ DEFLECT dan STAR adalah kartu COUNTER", "📖 Info kartu kini lengkap dengan cara pakainya", "⭐ Baru: beri rating 1 sampai 5 dan ulasan untuk web ini", "✏️ Ganti nama bisa 24 jam sekali"].map(t=>'<span>'+t+'</span>').join('');
 const j=document.querySelector('.jalan div');if(j)j.innerHTML=teks+teks;
 const m=document.getElementById('mulai');if(m){
  m.insertAdjacentHTML('beforebegin','<div class="kartuapung" style="--d:8">'+['A♠','K♥','Q♣','J♦','🃏'].map((c,i)=>`<b style="--r:${i*9-18}deg;--t:${i*.2}s">${c}</b>`).join('')+'</div><div class="baru" style="--d:8">✨ <b>Yang baru</b><br>🎯 Karambol dengan animasi biji masuk lubang<br>🔁 Tumpuk kartu special UNO +32<br>⚡ Kartu UNO classic tampil 2 detik</div>')}
@@ -2351,7 +2352,7 @@ if(!window.Peer){const c=document.createElement('script');c.src='https://cdnjs.c
 (()=>{
 const el=id=>document.getElementById(id),aman=s=>String(s).replace(/[<>&"]/g,'');
 /* teks berjalan baru */
-const t=["🏆 Main Classic: pajak jadi 9%, juara 2 ikut untung", "🎯 Karambol 2-4 pemain: Main Classic atau mabar pakai kode room", "⚡ UNO: kartu classic yang dibanting tampil 2 detik saja", "🔁 UNO +32: Trade Hands, Reverse Spin & Discard All bisa ditumpuk walau beda warna", "🕳️ Karambol: biji masuk lubang dulu, baru tampil di layar", "⏱️ Hitung mundur 3 detik sebelum game mulai", "✅ Capsa Banting: kelihatan siapa yang sudah siap", "🔊 Efek suara bisa dinyalakan dan dimatikan", "🌈 UNO: tombol UNO dan DOR, main tumpuk, pilih 7/10/12/15 kartu", "👆 Geser kartu ke meja untuk membanting", "🁫 Gaple tersusun rapi seperti ular", "💰 Saldo awal Rp50.000, isi ulang otomatis Rp5.000", "🎙️ Ngobrol pakai mic di semua game", "🔥 ALL UNO SPECIAL CARD +32 sudah bisa dimainkan", "🛡️ DEFLECT dan STAR adalah kartu COUNTER", "📖 Info kartu kini lengkap dengan cara pakainya", "⭐ Baru: beri rating 1 sampai 5 dan ulasan untuk web ini", "✏️ Ganti nama bisa 24 jam sekali"].map(x=>'<span>'+x+'</span>').join('');
+const t=["🏆 Main Classic: pajak jadi 9%, juara 2 ikut untung", "🎯 Karambol 2-4 pemain: Main Classic atau mabar pakai kode room", "⚡ UNO: kartu classic yang dibanting tampil 2 detik saja", "🔁 UNO +32: Trade Hands, Reverse Spin & Discard All bisa ditumpuk walau beda warna", "🕳️ Karambol: biji masuk lubang dulu, baru tampil di layar", "⏱️ Hitung mundur 3 detik sebelum game mulai", "✅ Capsa Banting: kelihatan siapa yang sudah siap", "🔊 Efek suara bisa dinyalakan dan dimatikan", "🌈 UNO: tombol UNO dan DOR, main tumpuk, pilih 7/10/12/15 kartu", "👆 Geser kartu ke meja untuk membanting", "🁫 Gaple tersusun rapi seperti ular", "💰 Saldo awal Rp50.000, isi ulang Rp10.000 setelah 15 jam", "🎙️ Ngobrol pakai mic di semua game", "🔥 ALL UNO SPECIAL CARD +32 sudah bisa dimainkan", "🛡️ DEFLECT dan STAR adalah kartu COUNTER", "📖 Info kartu kini lengkap dengan cara pakainya", "⭐ Baru: beri rating 1 sampai 5 dan ulasan untuk web ini", "✏️ Ganti nama bisa 24 jam sekali"].map(x=>'<span>'+x+'</span>').join('');
 document.querySelectorAll('.jalan div').forEach(j=>j.innerHTML=t+t);
 const h=document.querySelector('#intro h2');
 if(h)h.insertAdjacentHTML('beforebegin',`<div class="jalan" style="--d:1"><div>${t+t}</div></div>`);
@@ -2762,7 +2763,7 @@ function buka(){
   cv.onpointerup=()=>{if(!drag)return;const jauh=Math.hypot(drag.a[0]-drag.b[0],drag.a[1]-drag.b[1]);const[vx,vy,p]=tarik();drag=null;if(!p&&jauh>15){antre.push({t:'⛔ Tidak bisa menyentil ke belakang',w:'#ffffff'});if(!sibuk)berikut()}if(p>60&&bolehku())host?(kirimGeser(),host.send({k:'tembak',vx,vy})):tembak(vx,vy)};
   cv.onpointercancel=()=>drag=null;
  }
- if(saldo<=1000){saldo=5000;keep()}Q('.huk').value=daftar().join('\n');
+ Q('.huk').value=daftar().join('\n');
  el.style.display='block';const pl=document.getElementById('player');if(pl)el.prepend(pl);document.body.classList.add('krm-on');tampil('lobi');
 }
 const bolehku=()=>fase=='bidik'&&g==saya&&P[g]&&!P[g].bot;
@@ -3527,24 +3528,25 @@ const IMG=["data:image/webp;base64,UklGRrQMAABXRUJQVlA4IKgMAACwNACdASpwAIwAPm0sk
 const NAMA=['Karakter Hijau','Karakter Merah','Karakter Biru','Satu Lingkaran','Dua Lingkaran','Kotak Biru (Naga Putih)','Lingkaran Warna-warni','Satu Bambu','Dua Bambu','Tiga Bambu','Lima Bambu','WILD Mangkuk Emas','SCATTER Lentera Naga','BONUS Bunga Keberuntungan'];
 const PAY=[[10,25,50],[8,20,40],[6,15,30],[3,8,15],[3,8,15],[4,10,20],[5,12,25],[2,5,10],[2,5,10],[3,6,12],[4,8,16]];
 const R=n=>Math.random()*n|0;
-const ASLI={tutup:0,menang:'',bayar:100,scatter:1.8,gold:12,wild:.7,min:1,max:30,cap:0,lambat:1,beli:60,bmin:500,bmax:100000,m:[1,2,3,5],mf:[2,4,6,10],paksa:'',w:0};
+const ASLI={tutup:0,menang:'',bayar:100,scatter:1.8,gold:12,rtp:96,min:1,max:30,cap:0,lambat:1,beli:60,bmin:500,bmax:100000,m:[1,2,3,5],mf:[2,4,6,10],paksa:'',w:0};
 const A={...ASLI};
-const baru=c=>{const x=Math.random();const a=A.scatter/100,s=x<a?S:x<a+.015?B:x<a+.015+A.wild/100?W:R(11);return{s,g:s<11&&c>0&&c<4&&Math.random()<A.gold/100,n:1}};
+const baru=c=>{const x=Math.random();const a=A.scatter/100,s=x<a?S:R(11);return{s,g:s<11&&c>0&&c<4&&Math.random()<A.gold/100,n:1}};
 const grid=()=>[0,1,2,3,4].map(c=>[0,1,2,3].map(()=>baru(c)));
+const RTP_BONUS=0,RTP_JALUR=40.9;const faktor=()=>Math.max(0,A.rtp-RTP_BONUS)/RTP_JALUR;
 function cek(g,bet){let total=0;const hit=new Set,win=[];
- for(let s=0;s<11;s++){let ways=1,len=0,cells=[],asli=0;
-  for(let c=0;c<5;c++){const m=[0,1,2,3].filter(r=>g[c][r].s==s||g[c][r].s==W);if(!m.length)break;len++;ways*=m.length;m.forEach(r=>{cells.push(c*4+r);if(g[c][r].s==s)asli=1})}
-  if(len>2&&asli){const p=PAY[s][len-3]*ways*bet/20*A.bayar/100;total+=p;win.push([s,len,ways]);cells.forEach(i=>hit.add(i))}}
+ for(let s=0;s<11;s++){let ways=1,len=0,cells=[];
+  for(let c=0;c<5;c++){const m=[0,1,2,3].filter(r=>g[c][r].s==s);if(!m.length)break;len++;ways*=m.length;m.forEach(r=>{cells.push(c*4+r)})}
+  if(len>2){const p=PAY[s][len-3]*ways*bet/20*A.bayar/100*faktor();total+=p;win.push([s,len,ways]);cells.forEach(i=>hit.add(i))}}
  return{total,hit,win}}
 /* Seluruh hasil putaran dihitung dulu, animasi menyusul */
 function putar(bet,free){let g=grid(),total=0,i=0;const langkah=[];
  for(;i<30;i++){const k=cek(g,bet);if(!k.hit.size)break;const x=(free?A.mf:A.m)[Math.min(i,3)];total+=k.total*x;langkah.push({g,x,...k});
-  /* ubin emas tetap di tempat sebagai WILD; sisanya jatuh */
+  /* ubin menang pecah, sisanya jatuh */
   g=jatuhTetap(g,k.hit)}
- const n=s=>g.flat().filter(t=>t.s==s).length,sc=n(S),bonus=n(B)>2?bet*5:0;
+ const n=s=>g.flat().filter(t=>t.s==s).length,sc=n(S),bonus=0;
  return{awal:langkah[0]?langkah[0].g:g,langkah,akhir:g,total:Math.round(total+bonus),bonus,gratis:sc>2?12+2*(sc-3):0}}
 function jatuhTetap(g,hit){return g.map((col,c)=>{const out=Array(4),sisa=[];
- col.forEach((t,r)=>{const h=hit.has(c*4+r);if(h&&t.g)out[r]={s:W,g:false,d:0,w:1};else if(!h)sisa.push([t,r])});
+ col.forEach((t,r)=>{if(!hit.has(c*4+r))sisa.push([t,r])});
  let atas=-1;for(let r=3;r>=0;r--)if(!out[r]){const x=sisa.pop();if(x)out[r]={...x[0],d:r-x[1],w:0};else{if(atas<0)atas=r;out[r]={...baru(c),d:atas+1}}}
  return out})}
 /* pilih hasil sesuai setelan admin */
@@ -3562,7 +3564,7 @@ try{Object.assign(D,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 if(D.v!=2){delete D.p;D.v=2;D.bet=500;D.fbet=500;D.hi=[];D.st={main:0,menang:0,total:0,maks:0}}
 const simpan=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 let jam,sibuk=0,cepat=0,auto=0,tampil=saldo,ac,yakin=0,lagu=0,ketuk=0;
-const css=`#mj{position:fixed;inset:0;z-index:9000;overflow:auto;color:#ffe9ad;text-align:center;font-family:Georgia,serif;touch-action:manipulation;overscroll-behavior:contain;user-select:none;background:radial-gradient(ellipse at 50% 0,#0f6b4c,#4a0b17 55%,#090506);padding:env(safe-area-inset-top) 8px 24px}
+const css=`#menu .mjjudul{grid-column:1/-1;width:100%;text-align:center;color:#ffd166}#mj{position:fixed;inset:0;z-index:9000;overflow:auto;color:#ffe9ad;text-align:center;font-family:Georgia,serif;touch-action:manipulation;overscroll-behavior:contain;user-select:none;background:radial-gradient(ellipse at 50% 0,#0f6b4c,#4a0b17 55%,#090506);padding:env(safe-area-inset-top) 8px 24px}
 #mj[hidden],#mj [hidden]{display:none}#mj *{box-sizing:border-box}#mj .mjwrap{max-width:min(440px,62vh);min-width:290px;margin:auto}
 #mj button{font:700 14px Georgia,serif;color:#ffe9ad;background:linear-gradient(#8d1a2c,#4d0a16);border:2px solid #d9a83c;border-radius:12px;padding:8px 10px;margin:3px;width:auto;box-shadow:none}
 #mj button:disabled{opacity:.45}#mj button.on{background:#0f7a55}
@@ -3593,7 +3595,7 @@ const css=`#mj{position:fixed;inset:0;z-index:9000;overflow:auto;color:#ffe9ad;t
 document.head.insertAdjacentHTML('beforeend',`<style>${css}${IMG.map((u,i)=>`#mj .i${i}{background-image:url(${u})}`).join('')}</style>`);
 document.body.insertAdjacentHTML('beforeend',`<div id="mj" hidden><div class="mjwrap">
 <div><button data-m="back">← Menu</button><button data-m="tahu">Info Mahjong</button><button data-m="info">Paytable</button><button data-m="rules">Aturan</button><button data-m="hist">Riwayat</button><button data-m="set">⚙ Suara</button></div>
-<h1>Mahjong Fortune</h1><div class="mjxr" id="mjx"></div><div id="mjf"></div><div class="g" id="mjg"></div><div class="m" id="mjm" aria-live="polite"></div>
+<h1>Mahjong Fortune</h1><div id="mjrtp" style="font-weight:700;color:#5dffa0;margin-bottom:4px"></div><div class="mjxr" id="mjx"></div><div id="mjf"></div><div class="g" id="mjg"></div><div class="m" id="mjm" aria-live="polite"></div>
 <div class="s"><span>Saldo<br><b id="mjp"></b></span><span>Taruhan<br><button data-m="min">−</button><b id="mjb"></b><button data-m="plus">+</button></span><span>Menang<br><b id="mjw">0</b></span></div>
 <button id="mjplay" data-m="play">PLAY</button><button id="mjbeli" data-m="beli"></button><button data-m="turbo">⚡ Cepat</button><button data-m="auto">Auto Spin</button><button data-m="full">⛶ Layar penuh</button>
 <div id="mjauto" hidden>Jumlah putaran otomatis<br>${[10,20,30,50,100].map(n=>`<button data-m="a" data-n="${n}">${n}</button>`).join('')}</div>
@@ -3628,7 +3630,7 @@ async function ganti(g){const h=tinggi(),kol=[...$('mjg').children];let sc=0,lal
  $('mjg').style.height=''}
 function pecah(hit){const el=$('mjg').querySelectorAll('.t');let n=0;hit.forEach(i=>{const a=el[i].getBoundingClientRect();for(let j=0;j<6&&n<60;j++,n++){const p=document.createElement('i');p.className='mjbintik'+(j%2?' giok':'');p.style.cssText=`left:${a.x+a.width/2}px;top:${a.y+a.height/2}px;--x:${R(140)-70}px;--y:${R(160)-80}px`;root.appendChild(p);setTimeout(()=>p.remove(),850)}})}
 function naik(t){const d=document.createElement('div');d.className='naik';d.textContent=t;root.appendChild(d);setTimeout(()=>d.remove(),1000)}
-const TIP='<span>Hingga 1024 jalur! ★ 3 SCATTER = 12 putaran gratis ★ Ubin emas yang menang menjadi WILD</span>';
+const TIP='<span>Hingga 1024 jalur! ★ 3 SCATTER = 12 putaran gratis ★ Tiap simbol punya suara pecah sendiri</span>';
 function papan(t){const m=$('mjm');m.classList.toggle('menang',!!t);if(!t){m.innerHTML=TIP;return}m.textContent=t;m.style.animation='none';m.offsetWidth;m.style.animation=''}
 async function besar(total,k){const d=document.createElement('div');d.className='menangbesar';let skip=0;
  d.innerHTML=`<div>${img(1)}${img(0)}${img(2)}</div><h2>${k>=20?'SUPER BESAR':k>=8?'MENANG BESAR':'MENANG'}</h2><b></b>`+Array.from({length:k>=8?28:16},()=>`<u style="left:${R(100)}%;animation-delay:-${Math.random()*1.4}s"></u>`).join('');
@@ -3654,18 +3656,21 @@ const geser=(id,v)=>`<input id="${id}" type="range" min="0" max="1" step=".05" v
 function suara(){const w=web();return `<h3>Backsound game Mahjong</h3><button data-s="game">${D.gOn?'Nyala':'Mati'}</button> ${geser('mjmus',D.mus)}
 <h3>Backsound web</h3>${w?`<button data-s="web">${w.aktif()?'Nyala':'Mati'}</button> <button data-s="basic">Lagu basic</button><button data-s="asik">Lagu Asik</button> ${geser('mjweb',w.volume())}<p>Saat backsound game menyala, lagu web dijeda dulu. Matikan backsound game untuk mendengar lagu web di sini.</p>`:'<p>Tidak tersedia.</p>'}
 <h3>Efek suara</h3>${geser('mjvol',D.vol)}`}
-const BELI=()=>D.bet*A.beli;const diatur=()=>['menang','bayar','scatter','gold','wild','min','max','cap','beli','m','mf'].some(k=>String(A[k])!=String(ASLI[k]));
-function hud(x){const f=D.free>0||sibuk==2;$('mjp').textContent=rp(sibuk?tampil:saldo);$('mjb').textContent=rp(f?D.fbet:D.bet);
+const BELI=()=>D.bet*A.beli;const diatur=()=>['menang','bayar','scatter','gold','rtp','min','max','cap','beli','m','mf'].some(k=>String(A[k])!=String(ASLI[k]));
+function hud(x){const f=D.free>0||sibuk==2;$('mjrtp').textContent=`RTP ${A.rtp}%`;$('mjp').textContent=rp(sibuk?tampil:saldo);$('mjb').textContent=rp(f?D.fbet:D.bet);
  $('mjx').innerHTML=(f?A.mf:A.m).map(v=>`<b class="${v==(x||(f?A.mf:A.m)[0])?'on':''}">x${v}</b>`).join('');
- $('mjf').textContent=[A.tutup?'Ditutup admin':'',diatur()?'Peluang diatur admin':'',f?`Free Play tersisa: ${D.free}`:''].filter(Boolean).join(' | ');const q=$('mjplay'),label=D.free?'PUTAR GRATIS':saldo<500?'ISI SALDO 5.000':'';q.textContent=label||'↻';q.className=(label?'':'ikon')+(sibuk?' putar':'');q.setAttribute('aria-label',label||'Putar');$('mjplay').disabled=!!sibuk||(!D.free&&saldo>=500&&saldo<D.bet);
+ $('mjf').textContent=[A.tutup?'Ditutup admin':'',diatur()?'Peluang diatur admin':'',f?`Free Play tersisa: ${D.free}`:''].filter(Boolean).join(' | ');const q=$('mjplay'),label=D.free?'PUTAR GRATIS':saldo<500?'TUNGGU '+jamIsi():'';q.textContent=label||'↻';q.className=(label?'':'ikon')+(sibuk?' putar':'');q.setAttribute('aria-label',label||'Putar');$('mjplay').disabled=!!sibuk||(!D.free&&saldo<D.bet);
  const b=$('mjbeli');b.textContent=yakin?`Ketuk lagi: bayar ${rp(BELI())}`:`Beli Scatter ${rp(BELI())}`;b.disabled=!!sibuk||D.free>0||saldo<BELI()||!!A.tutup||(A.menang!==''&&+A.menang==0);b.classList.toggle('on',!!yakin)}
 function nada(f,t,v,jenis='triangle',d=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+d;o.type=jenis;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+t)}catch(e){}}
 function bunyi(f,t=.12,d=0){if(D.vol)nada(f,t,D.vol*.15,'triangle',d)}
 const tunggu=ms=>new Promise(r=>setTimeout(r,root.hidden?0:cepat?ms/3:ms));
+const SUARA=[['sine',523,659,784],['square',196,262],['triangle',880,698,587],['sine',1319,1760],['triangle',330,494,330],['sawtooth',147,110],['sine',587,880,1175,880],['square',740,988],['triangle',1047,784],['sawtooth',262,392,523],['sine',415,311,208]];
+const suaraPecah=win=>{if(D.vol)win.forEach(([s],n)=>{const[j,...f]=SUARA[s],v=D.vol*(j=='sine'||j=='triangle'?.2:.07);f.forEach((x,i)=>nada(x,.18,v,j,n*.13+i*.06))})};
 function partikel(n){for(let i=0;i<n;i++){const p=document.createElement('i');p.className='mjbintik';p.style.cssText=`left:50%;top:45%;--x:${R(320)-160}px;--y:${R(380)-190}px`;root.appendChild(p);setTimeout(()=>p.remove(),850)}}
 async function spanduk(t,n){const d=document.createElement('div');d.className='mjbig';d.textContent=t;root.appendChild(d);partikel(n);[523,659,784,1047].forEach((f,i)=>bunyi(f,.25,i*.12));await tunggu(1500);d.remove()}
-async function main(beli){if(sibuk)return;
- const free=D.free>0;if(!free&&saldo<500){if(auto>0){auto=0;tombol();return}saldo=5000;keep();hud();return}
+const lanjutGratis=ms=>{clearTimeout(jam);if(D.free>0)jam=setTimeout(()=>!root.hidden&&main(),ms)};
+async function main(beli){if(sibuk)return;clearTimeout(jam);
+ const free=D.free>0;if(!free&&saldo<500){if(auto>0){auto=0;tombol();return}$('mjm').textContent='Saldo habis, tunggu isi ulang';hud();return}
  const bet=free?D.fbet:D.bet,biaya=free?0:beli?BELI():bet;if(saldo<biaya){auto=0;tombol();$('mjm').textContent='Saldo tidak cukup';return}
  if(A.tutup&&!free){auto=0;tombol();$('mjm').textContent='Mahjong sedang ditutup admin';return}
  let paksa='';if(A.paksa&&A.w&&A.w!=D.w){paksa=A.paksa;D.w=A.w}
@@ -3679,19 +3684,20 @@ async function main(beli){if(sibuk)return;
  for(let i=0;i<h.langkah.length;i++){const l=h.langkah[i],next=h.langkah[i+1]?h.langkah[i+1].g:h.akhir,dapat=l.total*l.x;
   hud(l.x);sub+=dapat;
   $('mjg').style.setProperty('--ledak',cepat?'.32s':1.1*A.lambat+'s');gambar(l.g,l.hit);bunyi(440+i*110,.3);bunyi(660+i*110,.35,.12);await tunggu(660*A.lambat);
-  $('mjw').textContent=rp(Math.round(sub));papan(`MENANG ${rp(Math.round(dapat))}`);naik(`+${rp(Math.round(dapat))}`);pecah(l.hit);bunyi(880+i*110,.3);await tunggu(450*A.lambat);await turun(next,nSc(l.g)>=2)}
+  $('mjw').textContent=rp(Math.round(sub));papan(`MENANG ${rp(Math.round(dapat))}`);naik(`+${rp(Math.round(dapat))}`);pecah(l.hit);suaraPecah(l.win);await tunggu(450*A.lambat);await turun(next,nSc(l.g)>=2)}
  $('mjw').textContent=rp(h.total);tampil=saldo;if(h.total)papan(`TOTAL MENANG ${rp(h.total)}`);else papan('');
  const k=h.total/bet;if(k>=3)await besar(h.total,k);
  if(h.gratis){auto=0;await spanduk(`FREE PLAY +${h.gratis}`,36)}
  sibuk=0;hud();tombol();
+  if(D.free>0){if(!root.hidden)lanjutGratis(cepat?300:900);return}
  if(auto>0&&!root.hidden){auto--;tombol();jam=setTimeout(()=>!root.hidden&&main(),cepat?200:600)}}
 function tombol(){root.querySelector('[data-m=turbo]').classList.toggle('on',!!cepat);const a=root.querySelector('[data-m=auto]');a.classList.toggle('on',auto>0);a.textContent=auto>0?`Stop (${auto})`:'Auto Spin'}
-const tabel=()=>PAY.map((p,s)=>`<div>${img(s)}<b>${NAMA[s]}</b><br>3: ${rp(p[0]*D.bet/20)} | 4: ${rp(p[1]*D.bet/20)} | 5: ${rp(p[2]*D.bet/20)}</div>`).join('')+`<p>Nilai per 1 jalur pada taruhan ${rp(D.bet)}, lalu dikali jumlah jalur dan multiplier.</p><div>${img(11)}WILD mengganti simbol reguler, tidak mengganti SCATTER dan BONUS.</div><div>${img(12)}3 SCATTER = 12 putaran gratis, +2 tiap tambahan.</div><div>${img(13)}3 atau lebih BONUS di layar akhir = 5× taruhan.</div><div>${img(14)}Gold Tile: ubin berlapis emas, menjadi WILD setelah menang.</div>`;
+const tabel=()=>PAY.map((p,s)=>`<div>${img(s)}<b>${NAMA[s]}</b><br>3: ${rp(p[0]*D.bet/20*faktor())} | 4: ${rp(p[1]*D.bet/20*faktor())} | 5: ${rp(p[2]*D.bet/20*faktor())}</div>`).join('')+`<p>Nilai per 1 jalur pada taruhan ${rp(D.bet)}, lalu dikali jumlah jalur dan multiplier.</p><div>${img(12)}3 SCATTER = 12 putaran gratis, +2 tiap tambahan.</div><div>${img(14)}Gold Tile: ubin berlapis emas, hanya hiasan.</div>`;
 const tahu=()=>`<h3>Apa itu mahjong?</h3><p>Permainan ubin dari Tiongkok yang populer sejak abad ke-19. Aslinya dimainkan 4 orang yang menyusun set ubin. Ada tiga jenis utama: Lingkaran (koin), Bambu, dan Karakter (angka). 發 (hijau) dan 中 (merah) adalah ubin naga, 萬 berarti sepuluh ribu. Game ini hanya memakai gambar ubinnya; aturannya berbeda dari mahjong asli.</p>
 <h3>Cara main</h3><p>1. Atur taruhan (mulai ${rp(500)}).<br>2. Tekan PLAY.<br>3. Simbol sama di minimal 3 reel berurutan dari kiri akan menang.<br>4. Atau beli Scatter seharga 60× taruhan untuk langsung mendapat Free Play.</p>
-<h3>Bagaimana pecahannya</h3><p>Ubin pemenang menyala lalu pecah. Ubin di atasnya turun, ubin baru masuk dari atas, lalu diperiksa lagi. Pecahan ke-1 x1, ke-2 x2, ke-3 x3, ke-4 dan seterusnya x5 (Free Play: x2, x4, x6, x10). Ubin emas yang menang tidak hilang, melainkan berubah menjadi WILD.</p>
-<h3>Urutan simbol dari terkecil ke terbesar</h3>`+PAY.map((p,s)=>[p,s]).sort((a,b)=>a[0][2]-b[0][2]||a[0][0]-b[0][0]).map(([p,s],i)=>`<div>${img(s)}${i+1}. ${NAMA[s]} (5 reel: ${rp(p[2]*D.bet/20)})</div>`).join('');
-const aturan=[['Gambaran game','Grid 5×4, memakai saldo game PAHO yang sama dengan game lain. Bukan uang asli.'],['Simbol','11 simbol reguler, WILD, SCATTER, BONUS. Nilainya ada di Paytable.'],['Kombinasi menang','Simbol sama (atau WILD) di 3–5 kolom berurutan dari kiri, baris bebas. Jumlah jalur = hasil kali jumlah simbol cocok di tiap kolom. Beberapa kombinasi dihitung bersamaan.'],['Cascade','Simbol menang meledak, simbol di atasnya jatuh, simbol baru muncul. Berulang sampai tidak ada kemenangan.'],['Gold Tile','Muncul di kolom 2–4. Jika ikut menang, tetap di tempat dan menjadi WILD pada cascade berikutnya.'],['Multiplier','Cascade ke-1 x1, ke-2 x2, ke-3 x3, ke-4 dan seterusnya x5. Kembali ke x1 tiap putaran.'],['Free Play','SCATTER dihitung di akhir putaran. Multiplier x2, x4, x6, x10, taruhan mengikuti putaran pemicu, dan bisa aktif lagi.'],['Kontrol','PLAY: putar. −/+: ubah taruhan. Cepat: animasi singkat. Auto Spin: pilih 10, 20, 30, 50, atau 100 putaran. Saldo di bawah 500: isi ulang 5000 gratis. Beli Scatter: 60× taruhan, ketuk dua kali. Progres tersimpan di perangkat ini.']];
+<h3>Bagaimana pecahannya</h3><p>Ubin pemenang menyala lalu pecah. Ubin di atasnya turun, ubin baru masuk dari atas, lalu diperiksa lagi. Pecahan ke-1 x1, ke-2 x2, ke-3 x3, ke-4 dan seterusnya x5 (Free Play: x2, x4, x6, x10).</p>
+<h3>Urutan simbol dari terkecil ke terbesar</h3>`+PAY.map((p,s)=>[p,s]).sort((a,b)=>a[0][2]-b[0][2]||a[0][0]-b[0][0]).map(([p,s],i)=>`<div>${img(s)}${i+1}. ${NAMA[s]} (5 reel: ${rp(p[2]*D.bet/20*faktor())})</div>`).join('');
+const aturan=[['Gambaran game','Grid 5×4, memakai saldo game PAHO yang sama dengan game lain. Bukan uang asli.'],['Simbol','11 simbol reguler dan SCATTER. Nilainya ada di Paytable.'],['Kombinasi menang','Simbol sama di 3–5 kolom berurutan dari kiri, baris bebas. Jumlah jalur = hasil kali jumlah simbol cocok di tiap kolom. Beberapa kombinasi dihitung bersamaan.'],['Cascade','Simbol menang meledak, simbol di atasnya jatuh, simbol baru muncul. Berulang sampai tidak ada kemenangan.'],['Gold Tile','Muncul di kolom 2–4. Hanya hiasan, pecah seperti simbol biasa.'],['Multiplier','Cascade ke-1 x1, ke-2 x2, ke-3 x3, ke-4 dan seterusnya x5. Kembali ke x1 tiap putaran.'],['Free Play','SCATTER dihitung di akhir putaran. Multiplier x2, x4, x6, x10, taruhan mengikuti putaran pemicu, dan bisa aktif lagi.'],['Kontrol','PLAY: putar. −/+: ubah taruhan. Cepat: animasi singkat. Auto Spin: pilih 10, 20, 30, 50, atau 100 putaran. Saldo 1.000 atau kurang: diisi 10.000 setelah 15 jam. Beli Scatter: 60× taruhan, ketuk dua kali. Progres tersimpan di perangkat ini.']];
 let buka='';
 function panel(m){const p=$('mjpanel');if(buka==m){p.hidden=true;buka='';return}buka=m;p.hidden=false;const st=D.st;
  p.innerHTML=m=='tahu'?tahu():m=='info'?tabel():m=='rules'?aturan.map(a=>`<h3>${a[0]}</h3><p>${a[1]}</p>`).join(''):m=='hist'?`<h3>Statistik</h3><p>Putaran ${st.main}, menang ${st.menang}<br>Total menang ${rp(st.total)}, tertinggi ${rp(st.maks)}</p><h3>20 terakhir</h3>`+(D.hi.map(x=>`<p>${x.w}${x.free?' (gratis)':''}: taruhan ${rp(x.bet)}, dapat ${rp(x.m)}, ${x.c} cascade</p>`).join('')||'Belum ada. Tekan PLAY.'):suara();
@@ -3705,18 +3711,19 @@ root.addEventListener('click',e=>{const q=e.target.closest('[data-s]');if(q){con
  const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m,bets=[500,...Array.from({length:100},(_,i)=>(i+1)*1000)].filter(v=>v>=A.bmin&&v<=A.bmax);if(m!='beli'&&yakin){yakin=0;hud()}
  if(m=='play')main();else if(m=='beli'){if(!yakin){yakin=1;ketuk=Date.now();hud()}else if(Date.now()-ketuk>400){clearTimeout(jam);auto=0;tombol();main(1)}}else if(m=='back'){clearTimeout(jam);auto=0;root.hidden=true;musik(0);tombol()}
  else if(m=='min'||m=='plus'){if(sibuk||D.free)return;D.bet=bets[Math.max(0,Math.min(bets.length-1,bets.indexOf(D.bet)+(m=='plus'?1:-1)))];simpan();hud()}
- else if(m=='turbo'){cepat^=1;tombol()}else if(m=='auto'){clearTimeout(jam);if(auto>0){auto=0;tombol()}else $('mjauto').hidden=!$('mjauto').hidden}
+ else if(m=='turbo'){cepat^=1;tombol()}else if(m=='auto'){if(D.free>0)return;clearTimeout(jam);if(auto>0){auto=0;tombol()}else $('mjauto').hidden=!$('mjauto').hidden}
  else if(m=='a'){clearTimeout(jam);$('mjauto').hidden=true;auto=+b.dataset.n-1;tombol();main()}
  else if(m=='full'){try{const q=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();q&&q.catch(()=>{})}catch(x){}}
  else panel(m)});
 gambar(grid());hud();papan('');
+setInterval(()=>{if(root.hidden||sibuk)return;const q=$('mjplay');if(!D.free&&saldo<500)q.textContent='TUNGGU '+jamIsi();if(q.textContent.startsWith('TUNGGU')!=(!D.free&&saldo<500)||$('mjp').textContent!=rp(saldo))hud()},1000);
 const terap=v=>{Object.assign(A,ASLI,v||{});const bets=[500,...Array.from({length:100},(_,i)=>(i+1)*1000)].filter(x=>x>=A.bmin&&x<=A.bmax);if(bets.length&&!bets.includes(D.bet)&&!sibuk)D.bet=bets[0];yakin=0;hud()};
 const sambung=setInterval(()=>{if(!window.firebase||!firebase.apps.some(a=>a.name=='[DEFAULT]'))return;clearInterval(sambung);
  firebase.auth().onAuthStateChanged(u=>u&&firebase.database().ref('kontrol/mahjong').on('value',x=>terap(x.val()),()=>{}))},1000);
 window.mjAdmin=(induk,adb)=>{const d=document.createElement('div');d.innerHTML='<b style="display:block;margin-top:12px">Mahjong Fortune (berlaku untuk semua pemain)</b>';induk.appendChild(d);
  const ref=adb.ref('kontrol/mahjong'),gaya='display:block;width:100%;box-sizing:border-box;margin:4px 0;padding:8px;font:inherit';let V={...ASLI};
- const isi=[['menang','Peluang menang % (kosong = alami, 0 = selalu kalah, 100 = selalu menang)'],['bayar','Nilai pembayaran %'],['min','Minimal pecahan saat menang (1-5)'],['max','Maksimal pecahan (1-30)'],['cap','Maksimal menang × taruhan (0 = bebas)'],['scatter','Peluang scatter % (0-8)'],['gold','Peluang ubin emas % (0-60)'],['wild','Peluang wild % (0-10)'],['lambat','Lambat animasi pecah (0.5-3)'],['beli','Harga beli scatter × taruhan'],['bmin','Taruhan minimal'],['bmax','Taruhan maksimal'],['m','Multiplier biasa, cth 1,2,3,5'],['mf','Multiplier Free Play, cth 2,4,6,10']];
- const batas={bayar:[10,500],min:[1,5],max:[1,30],cap:[0,10000],scatter:[0,8],gold:[0,60],wild:[0,10],lambat:[.5,3],beli:[1,1000],bmin:[500,100000],bmax:[500,100000]},kotak={};
+ const isi=[['menang','Peluang menang % (kosong = alami, 0 = selalu kalah, 100 = selalu menang)'],['bayar','Nilai pembayaran %'],['min','Minimal pecahan saat menang (1-5)'],['max','Maksimal pecahan (1-30)'],['cap','Maksimal menang × taruhan (0 = bebas)'],['scatter','Peluang scatter % (0-8)'],['gold','Peluang ubin emas % (0-60)'],['rtp','RTP % (50-150), akurat jika setelan lain normal'],['lambat','Lambat animasi pecah (0.5-3)'],['beli','Harga beli scatter × taruhan'],['bmin','Taruhan minimal'],['bmax','Taruhan maksimal'],['m','Multiplier biasa, cth 1,2,3,5'],['mf','Multiplier Free Play, cth 2,4,6,10']];
+ const batas={bayar:[10,500],min:[1,5],max:[1,30],cap:[0,10000],scatter:[0,8],gold:[0,60],rtp:[50,150],lambat:[.5,3],beli:[1,1000],bmin:[500,100000],bmax:[500,100000]},kotak={};
  isi.forEach(([k,l])=>{const e=document.createElement('label');e.style.cssText='display:block;margin-top:6px';e.textContent=l;const i=document.createElement('input');i.style.cssText=gaya;e.appendChild(i);d.appendChild(e);kotak[k]=i});
  const tampilkan=()=>isi.forEach(([k])=>kotak[k].value=String(V[k]));
  const baca=()=>{isi.forEach(([k])=>{const t=kotak[k].value.trim();
@@ -3734,9 +3741,9 @@ window.mjAdmin=(induk,adb)=>{const d=document.createElement('div');d.innerHTML='
  const status=document.createElement('p');d.appendChild(status);tampilkan();
  ref.once('value').then(x=>{V={...ASLI,...x.val()};tampilkan()},e=>popup2('Gagal membaca: '+e.message))};
 /* integrasi PAHO GAME: tambah tile dan buka game, fungsi lama tetap dipanggil */
-const tile=()=>{const m=$('menu');if(m&&!m.querySelector('[data-g=mj]'))m.insertAdjacentHTML('beforeend',`<button class="tile" data-g="mj" aria-label="Mahjong Fortune"><svg viewBox="0 0 320 130"><rect width="320" height="130" fill="#6d0d1c"/><circle cx="262" cy="65" r="80" fill="#0f6b4c"/>${[[0,190],[1,226],[11,262]].map(([s,x],i)=>`<image href="${IMG[s]}" x="${x}" y="${34-i%2*14}" width="48" height="60"/>`).join('')}<g font-family="Georgia,serif" font-weight="700" fill="#ffd45e"><text x="16" y="56" font-size="25">MAHJONG</text><text x="16" y="86" font-size="25">FORTUNE</text><text x="16" y="110" font-size="12" fill="#fff">PAHO GAME, pakai saldo</text></g></svg></button>`)};
+const tile=()=>{const m=$('menu');if(m&&!m.querySelector('[data-g=mj]'))m.insertAdjacentHTML('beforeend',`<h3 class="mjjudul">Game Slot</h3><button class="tile" data-g="mj" aria-label="Mahjong Fortune"><svg viewBox="0 0 320 130"><rect width="320" height="130" fill="#6d0d1c"/><circle cx="262" cy="65" r="80" fill="#0f6b4c"/>${[[0,190],[1,226],[11,262]].map(([s,x],i)=>`<image href="${IMG[s]}" x="${x}" y="${34-i%2*14}" width="48" height="60"/>`).join('')}<g font-family="Georgia,serif" font-weight="700" fill="#ffd45e"><text x="16" y="56" font-size="25">MAHJONG</text><text x="16" y="86" font-size="25">FORTUNE</text><text x="16" y="110" font-size="12" fill="#fff">PAHO GAME, pakai saldo</text></g></svg></button>`)};
 const menuLama=menu;menu=(...a)=>{menuLama(...a);tile()};
-const bukaLama=open_;open_=g=>{if(g!='mj')return bukaLama(g);root.hidden=false;musik(1);hud()};
+const bukaLama=open_;open_=g=>{if(g!='mj')return bukaLama(g);root.hidden=false;musik(1);hud();if(!sibuk)lanjutGratis(900)};
 if(!$('menu').classList.contains('hide'))menu();else tile();
 })();
 </script>
